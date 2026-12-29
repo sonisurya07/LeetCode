@@ -1,42 +1,32 @@
 class Solution {
     public int maxProfit(int n, int[][] edges, int[] score) {
-        int[] prerequisites = new int[n];
-
-        for (int[] edge : edges) {
-            int u = edge[0];
-            int v = edge[1];
-
-            prerequisites[v] |= 1 << u;
+        if (edges.length == 0) {
+            Arrays.sort(score);
+            int total = 0;
+            for (int i = 0; i < n; i++) total += (i + 1) * score[i];
+            return total;
         }
 
-        int size = 1 << n;
-        int[] dp = new int[size];
+        int[] pre = new int[n];
+        for (int[] e : edges) pre[e[1]] |= 1 << e[0];
 
+        int full = (1 << n) - 1;
+        int[] dp = new int[1 << n];
         Arrays.fill(dp, -1);
         dp[0] = 0;
 
-        for (int mask = 0; mask < size; mask++) {
-            if (dp[mask] == -1)
-                continue;
+        for (int mask = 0; mask < full; mask++) {
+            if (dp[mask] < 0) continue;
+            int pos = Integer.bitCount(mask) + 1;
 
-            int position = Integer.bitCount(mask) + 1;
+            for (int rest = full ^ mask; rest != 0; rest &= rest - 1) {
+                int v = Integer.numberOfTrailingZeros(rest);
+                if ((mask & pre[v]) != pre[v]) continue;
 
-            for (int node = 0; node < n; node++) {
-                int bit = 1 << node;
-
-                if ((mask & bit) != 0)
-                    continue;
-
-                if ((mask & prerequisites[node]) != prerequisites[node])
-                    continue;
-
-                int newMask = mask | bit;
-                int newProfit = dp[mask] + position * score[node];
-
-                dp[newMask] = Math.max(dp[newMask], newProfit);
+                int next = mask | (1 << v);
+                dp[next] = Math.max(dp[next], dp[mask] + pos * score[v]);
             }
         }
-
-        return dp[size - 1];
+        return dp[full];
     }
 }
